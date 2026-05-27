@@ -1,0 +1,35 @@
+name: Laravel Docker CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env
+        run: cp .env.example .env
+
+      - name: Start containers
+        run: docker compose up -d --build
+
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 1 30); do
+            docker compose exec -T mysql mysqladmin ping -h localhost --silent && break
+            echo "Waiting for MySQL... $i"
+            sleep 2
+          done
+          docker compose exec -T mysql mysqladmin ping -h localhost --silent
+
+      - name: Run migrations
+        run: docker compose exec -T app php artisan migrate --force
+
+      - name: Run tests
+        run: docker compose exec -T app php artisan test
