@@ -28,6 +28,12 @@ jobs:
           done
           docker compose exec -T mysql mysqladmin ping -h localhost --silent
 
+      - name: Install dependencies
+        run: docker compose exec -T app composer install --no-interaction --prefer-dist
+
+      - name: Generate app key
+        run: docker compose exec -T app php artisan key:generate
+
       - name: Run migrations
         run: docker compose exec -T app php artisan migrate --force
 
